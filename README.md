@@ -21,8 +21,6 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 powershell -ExecutionPolicy Bypass -File .\Start.ps1
 ```
 
-打开 **http://127.0.0.1:4780**。以后可直接双击 `启动工作台.cmd`；按 Ctrl+C 停止服务。应用仅监听本机，不需要放开防火墙端口。
-
 安装会下载锁定依赖、运行检查并构建界面和扩展。升级前使用 `Verify-Update.ps1`，完整说明见 [升级与备份](docs/UPGRADING.md)。
 
 ## 第一次使用
