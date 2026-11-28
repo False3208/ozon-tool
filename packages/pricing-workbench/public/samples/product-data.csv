@@ -1,0 +1,2 @@
+﻿name,brand,model,sku,purchasePrice,currency,minQuantity,packageWeightKg,packageLengthCm,packageWidthCm,packageHeightCm,supplier,sourceUrl,domesticShippingCny,packagingCny,importTaxCny,chinaTaxCny
+测试商品：桌面手机支架（请替换）,,灰色,STAND-GRAY,12.5,CNY,1,0.25,18,12,6,测试供应商（请替换）,,5,2,,

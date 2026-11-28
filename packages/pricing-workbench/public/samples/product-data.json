@@ -1,0 +1,21 @@
+[
+  {
+    "name": "测试商品：桌面手机支架（请替换）",
+    "brand": "",
+    "model": "灰色",
+    "sku": "STAND-GRAY",
+    "purchasePrice": 12.5,
+    "currency": "CNY",
+    "minQuantity": 1,
+    "packageWeightKg": 0.25,
+    "packageLengthCm": 18,
+    "packageWidthCm": 12,
+    "packageHeightCm": 6,
+    "supplier": "测试供应商（请替换）",
+    "sourceUrl": "",
+    "domesticShippingCny": 5,
+    "packagingCny": 2,
+    "importTaxCny": null,
+    "chinaTaxCny": null
+  }
+]

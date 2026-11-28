@@ -1,0 +1,80 @@
+import { mkdtempSync } from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { createApp } from '../apps/server/main.mjs';
+import { ROOT } from '../apps/server/database.mjs';
+const { chromium } = await import('playwright');
+const app = await createApp({ root: mkdtempSync(path.join(ROOT, 'tmp', 'draft-removal-')), port: 4819, startWorker: false });
+await new Promise(resolve => app.server.listen(4819, '127.0.0.1', resolve));
+let browser;
+try {
+  app.service.seedDemo();
+  const original = app.service.drafts()[0];
+  const sources = app.service.products();
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 901, height: 884 } });
+  const errors = [], external = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route(/^https?:\/\//, route => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') return route.continue();
+    external.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('http://127.0.0.1:4819/#drafts');
+  await page.getByRole('button', { name: '删除', exact: true }).click();
+  const confirmation = page.getByRole('dialog', { name: '删除平台草稿' });
+  await confirmation.getByRole('button', { name: '取消', exact: true }).click();
+  assert.equal(app.service.drafts().length, 1);
+  await page.getByRole('button', { name: '删除', exact: true }).click();
+  const newer = app.service.saveDraft(original.id, { ...original, title: original.title + ' updated' });
+  await confirmation.getByRole('button', { name: '移入回收站', exact: true }).click();
+  await page.getByText('草稿已更新，请刷新后重试', { exact: true }).waitFor();
+  assert.deepEqual(app.service.draft(original.id), newer);
+  await page.getByRole('button', { name: '刷新数据', exact: true }).click();
+  await page.getByRole('button', { name: newer.title, exact: true }).waitFor();
+  await page.getByRole('button', { name: '删除', exact: true }).click();
+  await confirmation.getByRole('button', { name: '移入回收站', exact: true }).click();
+  await page.getByText('草稿已移入回收站', { exact: true }).waitFor();
+  assert.equal(app.service.drafts().length, 0);
+  assert.equal(app.service.drafts(true).length, 1);
+  await page.reload();
+  await page.getByText('从商品资料库生成草稿，开始编辑。', { exact: true }).waitFor();
+  await page.getByText('回收站', { exact: true }).click();
+  await page.getByRole('button', { name: '恢复', exact: true }).click();
+  await page.getByText('草稿已恢复', { exact: true }).waitFor();
+  await page.getByText('全部草稿', { exact: true }).click();
+  await page.getByRole('button', { name: '编辑与校验', exact: true }).waitFor();
+  assert.deepEqual(app.service.draft(original.id).variants, newer.variants);
+  assert.deepEqual(app.service.products(), sources);
+  assert.equal(app.service.jobs().length, 0);
+  for (const title of ['批量草稿 B', '批量草稿 C']) {
+    const created = app.service.createDraft(original.product_id);
+    app.service.saveDraft(created.id, { ...created, title });
+  }
+  await page.getByRole('button', { name: '刷新数据', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: '批量删除', exact: true }).isEnabled(), false);
+  for (const title of ['批量草稿 B', '批量草稿 C'])
+    await page.locator('.el-table__body-wrapper tr').filter({ hasText: title }).locator('label.el-checkbox').click();
+  await page.getByRole('button', { name: '批量删除（2）', exact: true }).click();
+  const bulkConfirmation = page.getByRole('dialog', { name: '批量删除平台草稿' });
+  await bulkConfirmation.getByRole('button', { name: '取消', exact: true }).click();
+  assert.equal(app.service.drafts().length, 3);
+  await page.getByRole('button', { name: '批量删除（2）', exact: true }).click();
+  await bulkConfirmation.getByRole('button', { name: '删除所选草稿', exact: true }).click();
+  await page.getByText('已将 2 份草稿移入回收站', { exact: true }).waitFor();
+  assert.equal(app.service.drafts().length, 1);
+  assert.equal(app.service.drafts(true).length, 2);
+  assert.equal(app.service.drafts()[0].id, original.id);
+  await page.mouse.move(10, 880);
+  await page.locator('.el-message').last().waitFor({ state: 'hidden' });
+  await page.screenshot({ path: path.join(ROOT, 'tmp/drafts-delete-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: path.join(ROOT, 'tmp/drafts-delete-mobile.png'), fullPage: true });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(external, []);
+  console.log('PASS: single and selected batch draft deletion, cancellation, revision conflict, recycle persistence and restore, source preservation, mobile layout; no real platform requests.');
+} finally {
+  await browser?.close();
+  await app.close();
+}

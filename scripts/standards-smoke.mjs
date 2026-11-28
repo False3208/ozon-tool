@@ -1,0 +1,34 @@
+import {mkdtempSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {createApp} from '../apps/server/main.mjs';
+const {chromium}=await import('playwright');
+const app=await createApp({root:mkdtempSync('tmp/standards-browser-'),port:4837,startWorker:false});
+await new Promise(r=>app.server.listen(4837,'127.0.0.1',r));
+let browser;
+try {
+  app.service.seedDemo();let draft=app.service.drafts()[0];
+  app.service.saveDraft(draft.id,{...draft,variants:draft.variants.map((v,i)=>({...v,name:`800${i+3} / M`,image:`/media/demo-box.svg?style=${i}`}))});
+  browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1280,height:980}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:4837/#standards');
+  await page.getByRole('heading',{name:'标准库',exact:true}).waitFor();
+  await page.getByRole('button',{name:/女装通用尺码表/}).waitFor();
+  assert.equal(await page.getByRole('textbox',{name:'来源值',exact:true}).count(),23);
+  await page.getByRole('button',{name:'新增标准',exact:true}).click();
+  await page.getByLabel('标准名称',{exact:true}).fill('包装参考');
+  await page.getByLabel('说明 / 其他参考标准',{exact:true}).fill('易碎商品需缓冲包装');
+  await page.getByRole('button',{name:'保存标准库',exact:true}).click();
+  await page.getByText('标准库已保存；在草稿中重新填写可应用新标准',{exact:true}).waitFor();
+  await page.reload();await page.getByRole('button',{name:/包装参考/}).waitFor();
+  await page.getByRole('button',{name:/平台草稿/}).first().click();await page.getByRole('button',{name:'编辑与校验'}).click();
+  await page.getByRole('tab',{name:'规格与定价'}).click();
+  await page.locator('.style-options button').filter({hasText:'8004'}).click();
+  assert.match(await page.locator('.variant-photo img').getAttribute('src'),/style=1/);
+  await page.getByLabel('同款合并编号',{exact:true}).fill('test-same-product');
+  await page.getByRole('button',{name:'保存草稿',exact:true}).click();await page.getByText('草稿已保存',{exact:true}).waitFor();
+  assert.equal(app.service.draft(draft.id).mergeGroup,'test-same-product');
+  assert.equal(app.service.setting('productStandards').items.length,2);
+  assert.equal(app.service.jobs().length,0);assert.deepEqual(errors,[]);
+  await page.screenshot({path:'tmp/standards-variants.png'});
+  console.log('PASS: standard chart, persistent editable reference, per-style image switching, grouping saved, no publish');
+} finally {await browser?.close();await app.close();}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>拾货采集</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="logo">拾</span>
+        <div>
+          <h1>把好货带回工作台</h1>
+          <small>1688 → 拾货资料库 · 采集器 0.2.0</small>
+        </div>
+      </header>
+      <details>
+        <summary>连接设置</summary>
+        <label>工作台网址<input id="server" value="http://127.0.0.1:4780" /></label
+        ><label
+          >配对码<input
+            id="token"
+            type="password"
+            placeholder="从工作台「设置与维护」复制" /></label
+        ><button id="save" class="secondary">保存连接设置</button>
+      </details>
+      <details>
+        <summary>Agent2 自动任务</summary>
+        <p>启用后在独立标签页搜索 1688 并采集，最多每任务 5 个候选。使用当前 Edge 登录状态；遇到验证需你接管。不会操作工作台审核或下单。</p>
+        <button id="enable-agent" class="secondary">启用自动任务</button>
+        <button id="disable-agent" class="secondary">停用自动任务</button>
+        <button id="open-agent-tab" class="secondary">打开最近任务页</button>
+        <p id="agent-status" role="status"></p>
+      </details>
+      <p class="intro">打开并登录 1688 商品详情页，等待商品信息加载完成，再开始采集。</p>
+      <button id="capture">采集当前商品页</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section id="review" hidden>
+        <p id="capture-summary" class="warning"></p>
+        <label>商品标题<input id="title" /></label
+        ><label>商品图片地址（一行一张）<textarea id="images" rows="3"></textarea></label
+        ><label>商品说明 / 属性<textarea id="description" rows="4"></textarea></label
+        ><label
+          >商品规格 <small>cost 为人民币采购价，supplierStock 为供应商库存；stock 为计划上架库存，默认 0</small
+          ><textarea id="variants" rows="7"></textarea>
+        </label>
+        <p id="capture-warnings" class="warning">
+          页面可能只展示部分规格。请逐项核对规格名称、采购价和全部
+          SKU。页面价格不能视为所有规格的确定价格。
+        </p>
+        <label class="check"
+          ><input type="checkbox" id="confirmed" />我已核对商品信息和规格完整性</label
+        ><button id="send">发送到本地资料库</button>
+      </section>
+      <footer>主动采集或经你启用的自动任务 · 不提交订单</footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

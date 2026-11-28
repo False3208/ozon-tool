@@ -1,0 +1,42 @@
+import type { App } from 'vue';
+import {
+  ElAlert, ElButton, ElCheckbox, ElCollapse, ElCollapseItem, ElDialog,
+  ElDrawer, ElForm, ElFormItem, ElInput, ElInputNumber, ElOption,
+  ElRadio, ElRadioButton, ElRadioGroup, ElSelect, ElSwitch,
+  ElTable, ElTableColumn, ElTabPane, ElTabs, ElTag, ElMessage, ElMessageBox,
+} from 'element-plus';
+import 'element-plus/es/components/alert/style/css';
+import 'element-plus/es/components/button/style/css';
+import 'element-plus/es/components/checkbox/style/css';
+import 'element-plus/es/components/collapse/style/css';
+import 'element-plus/es/components/collapse-item/style/css';
+import 'element-plus/es/components/dialog/style/css';
+import 'element-plus/es/components/drawer/style/css';
+import 'element-plus/es/components/form/style/css';
+import 'element-plus/es/components/form-item/style/css';
+import 'element-plus/es/components/input/style/css';
+import 'element-plus/es/components/input-number/style/css';
+import 'element-plus/es/components/option/style/css';
+import 'element-plus/es/components/radio/style/css';
+import 'element-plus/es/components/radio-button/style/css';
+import 'element-plus/es/components/radio-group/style/css';
+import 'element-plus/es/components/select/style/css';
+import 'element-plus/es/components/switch/style/css';
+import 'element-plus/es/components/table/style/css';
+import 'element-plus/es/components/table-column/style/css';
+import 'element-plus/es/components/tab-pane/style/css';
+import 'element-plus/es/components/tabs/style/css';
+import 'element-plus/es/components/tag/style/css';
+import 'element-plus/es/components/message/style/css';
+import 'element-plus/es/components/message-box/style/css';
+
+// Keep this list aligned with template components; avoid the full-library installer.
+// Component style entries also include their internal dependencies.
+export function installElementComponents(app: App) {
+  for (const component of [
+    ElAlert, ElButton, ElCheckbox, ElCollapse, ElCollapseItem, ElDialog,
+    ElDrawer, ElForm, ElFormItem, ElInput, ElInputNumber, ElOption,
+    ElRadio, ElRadioButton, ElRadioGroup, ElSelect, ElSwitch,
+    ElTable, ElTableColumn, ElTabPane, ElTabs, ElTag, ElMessage, ElMessageBox,
+  ]) app.use(component);
+}
