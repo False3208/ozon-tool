@@ -1,4 +1,4 @@
-. "$PSScriptRoot/scripts/env.ps1"
+﻿. "$PSScriptRoot/scripts/env.ps1"
 if (Test-Path package-lock.json) { npm.cmd ci } else { npm.cmd install }
 if ($LASTEXITCODE -ne 0) { throw '依赖安装失败' }
 npm.cmd --prefix packages/pricing-workbench ci --ignore-scripts
