@@ -119,7 +119,7 @@ export async function createApp({
       const origin = req.headers.origin;
       const extension = /^chrome-extension:\/\/[a-p]{32}$/.test(origin || '');
       const bridge = ['/api/agent-bridge/claim', '/api/agent-bridge/complete'].includes(route);
-      const extensionRoute = route === '/api/collect' || bridge;
+      const extensionRoute = route === '/api/collect' || route === '/api/pairing/check' || bridge;
       if (origin && !origins.has(origin) && !(extension && extensionRoute))
         throw new AppError('来源不被允许', 403);
       if (extension) {
@@ -156,6 +156,10 @@ export async function createApp({
           '连接已过期，请刷新页面；扩展请检查配对码',
           401,
         );
+        if (route === '/api/pairing/check') {
+          requireValue(extensionAuth && req.method === 'POST', '需要扩展配对凭据', 403);
+          return send(res, 200, { ok: true });
+        }
         if (bridge) {
           requireValue(extensionAuth && req.method === 'POST', '自动任务需要扩展配对凭据', 403);
           const input = await body(req);

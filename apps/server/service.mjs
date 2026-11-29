@@ -283,14 +283,15 @@ export class Workspace {
     requireValue(['RUB', 'CNY', 'USD', 'EUR'].includes(input.currency), '请选择币种');
     const id = input.id || randomUUID();
     const current = input.id ? this.store(input.id) : null;
+    const clientId = String(input.clientId || '').trim();
     requireValue(!current || current.mode === input.mode, '店铺模式不能更改，请新建店铺');
     requireValue(
-      !current || current.clientId === String(input.clientId || ''),
+      !current || current.clientId === clientId,
       'Client ID 代表店铺身份，不能更改；请添加新店铺，以保留旧任务的正确归属。',
     );
     requireValue(
       input.mode === 'demo' ||
-        (/^\d+$/.test(input.clientId || '') && (input.apiKey?.trim() || current?.hasKey)),
+        (/^\d+$/.test(clientId) && (input.apiKey?.trim() || current?.hasKey)),
       '真实店铺需要 Client ID 和 API Key',
     );
     let secret = current
@@ -303,7 +304,7 @@ export class Workspace {
       platform: 'ozon',
       mode: input.mode,
       currency: input.currency,
-      clientId: String(input.clientId || ''),
+      clientId,
       verifiedAt: null,
     };
     this.db

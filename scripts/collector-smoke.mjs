@@ -17,6 +17,9 @@ try {
   captured = await page.evaluate(extract1688);
   assert.equal(captured.variants.length, 2);
   assert.equal(captured.variants[1].cost, 15);
+  await page.setContent('<title>白色收纳盒</title><script type="application/ld+json">{"@type":"Product","name":"白色收纳盒","sku":"BOX-W","offers":{"@type":"Offer","price":"12.5"}}</script>');
+  captured = await page.evaluate(extract1688);
+  assert.deepEqual(captured.variants, [{sku:'BOX-W', name:'白色收纳盒', cost:12.5, stock:0}]);
   await page.route('https://detail.1688.com/offer/798140092344.html', route => route.fulfill({ contentType: 'text/html', body: fixtureHtml() }));
   await page.goto('https://detail.1688.com/offer/798140092344.html');
   await page.evaluate(() => { document.querySelector('v-detail-s').attachShadow({mode:'open'}).innerHTML = '<img src="https://example.com/details.jpg"><table><tr><th>尺码</th><th>俄罗斯尺码</th></tr><tr><td>S</td><td>42</td></tr></table><div class="offer-list-wapper"><img src="https://example.com/recommendation.jpg"></div>'; });

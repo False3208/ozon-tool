@@ -85,7 +85,11 @@ export function extract1688() {
     if (imageSet.size && gallery) break;
     if (img.naturalWidth >= 250 && img.naturalHeight >= 250) addImage(img.currentSrc || img.src);
   }
-  const offers = Array.isArray(structured?.offers) ? structured.offers : structured?.offers?.offers;
+  const offerData = structured?.offers;
+  let offers = Array.isArray(offerData) ? offerData : offerData?.offers;
+  if (!offers && offerData?.['@type'] === 'Offer' && (offerData.sku || structured.sku)) {
+    offers = [{ ...offerData, sku: offerData.sku || structured.sku, name: offerData.name || title }];
+  }
   let variants: any[] =
     Array.isArray(offers) && offers.length
       ? offers.slice(0, 100).map((v: any, i: number) => ({

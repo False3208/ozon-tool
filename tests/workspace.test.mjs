@@ -589,10 +589,11 @@ test('saved keys are never returned to frontend state or events', async () => {
       name: 'Test',
       mode: 'live',
       currency: 'CNY',
-      clientId: '123',
+      clientId: ' 123 ',
       apiKey: 'do-not-return-this',
     });
     const result = JSON.stringify(f.workspace.state());
+    assert.equal(f.workspace.stores().find(s=>s.name==='Test').clientId, '123');
     assert.ok(!result.includes('do-not-return-this'));
     assert.ok(!result.includes('encrypted:'));
     assert.ok(f.workspace.stores().some((s) => s.hasKey));
@@ -632,6 +633,12 @@ test('HTTP API rejects CSRF, wrong Host and unauthorized extension while paired 
     const headers = { 'Content-Type': 'application/json', 'X-Workspace-Token': token };
     const sys = await (await request('/api/system', { headers })).json();
     assert.equal((await request('/api/demo', { method: 'POST', headers, body: '{}' })).status, 200);
+    const checkPairing = pairingToken => request('/api/pairing/check', {
+      method: 'POST',
+      headers: { Origin: 'chrome-extension://' + 'a'.repeat(32), 'X-Pairing-Token': pairingToken },
+    });
+    assert.equal((await checkPairing('wrong')).status, 401);
+    assert.deepEqual(await (await checkPairing(sys.pairingToken)).json(), {ok:true});
     const product = {
       source: 'manual',
       title: 'API product',

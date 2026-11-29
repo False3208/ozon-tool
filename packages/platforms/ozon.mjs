@@ -19,7 +19,9 @@ export class OzonAdapter {
     });
     if (!response.ok) {
       let message=`Ozon 请求失败（HTTP ${response.status}），请检查授权、接口版本和字段。`;
+      if (response.status === 401) message = 'Ozon 拒绝凭据（HTTP 401），请核对同一店铺的 Client ID 与 Seller API Key。';
       if(response.status===403){
+        message = 'Ozon 拒绝访问（HTTP 403），请在卖家后台核对密钥所属店铺和接口权限。';
         try{
           const body=await response.json();
           if(body.code===7 && /api access disabled/i.test(String(body.message)))
@@ -42,8 +44,13 @@ export class OzonAdapter {
     }
     return data;
   }
-  categories() {
-    return this.call('/v1/description-category/tree', { language: 'ZH_HANS' });
+  async categories() {
+    try {
+      return await this.call('/v1/description-category/tree', { language: 'ZH_HANS' });
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw new AppError('无法连接 Ozon Seller API，请检查本机到 api-seller.ozon.ru 的网络、代理和证书设置。', 502);
+    }
   }
   attributes(categoryId, typeId) {
     return this.call('/v1/description-category/attribute', {

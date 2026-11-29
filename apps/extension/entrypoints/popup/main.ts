@@ -41,10 +41,18 @@ field('token').value = String(config.token || '');
 $('save').addEventListener('click', async () => {
   try {
     const u = workspaceAddress(field('server').value);
-    await browser.storage.local.set({ server: u.origin, token: field('token').value.trim() });
-    status('连接设置已保存');
+    const token = field('token').value.trim();
+    if (!token) throw new Error('请填写当前工作台的扩展配对码');
+    const response = await fetch(`${u.origin}/api/pairing/check`, {
+      method: 'POST', headers: {'X-Pairing-Token': token}, signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error(response.status === 401 ? '配对码不匹配，请从当前工作台重新复制' : `工作台配对检查失败（HTTP ${response.status}），请确认工作台与扩展已同步更新`);
+    if ((await response.json()).ok !== true) throw new Error('工作台未确认配对，请检查地址');
+    await browser.storage.local.set({ server: u.origin, token });
+    status('已连接本机工作台，配对码已验证并保存');
   } catch (e) {
-    status((e as Error).message);
+    status(e instanceof TypeError || (e as Error).name === 'TimeoutError'
+      ? '无法连接本机工作台，请确认工作台已启动且地址、端口正确' : (e as Error).message);
   }
 });
 $('capture').addEventListener('click', async () => {
@@ -88,6 +96,7 @@ $('send').addEventListener('click', async () => {
   const button = $<HTMLButtonElement>('send');
   button.disabled = true;
   try {
+    if (!field('token').value.trim()) throw new Error('请先从当前工作台的「设置与维护」复制配对码，填入扩展的「连接设置」。');
     const variants = JSON.parse(field('variants').value);
     if (!Array.isArray(variants) || !variants.length || variants.some((v: any) =>
       !v.sku || !v.name || /待核对|未读取/.test(v.name) || !Number.isFinite(Number(v.cost)) || Number(v.cost) <= 0))
